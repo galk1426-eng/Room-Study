@@ -1,0 +1,1000 @@
+from pathlib import Path
+import zipfile
+
+html = """<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام حجز غرف الدراسة | جامعة أم القرى</title>
+  <style>
+    :root {
+      --green: #006B54;
+      --dark-green: #005542;
+      --light-green: #EAF5F1;
+      --border: #D9E5E1;
+      --bg: #F7F9F8;
+      --text: #1F2933;
+      --muted: #667085;
+      --white: #FFFFFF;
+      --gold: #B9975B;
+      --red: #B42318;
+      --shadow: 0 10px 30px rgba(16, 24, 40, 0.08);
+      --radius: 16px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.8;
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input, select, textarea { font-family: inherit; }
+
+    .top-strip {
+      background: #F2F4F3;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .top-strip-inner {
+      width: min(1180px, 92%);
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+    }
+    .top-links { display: flex; gap: 18px; }
+
+    .main-header {
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-inner {
+      width: min(1180px, 92%);
+      margin: 0 auto;
+      min-height: 86px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 230px;
+    }
+    .brand-mark {
+      width: 54px;
+      height: 54px;
+      border: 2px solid var(--green);
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      color: var(--green);
+      font-weight: 900;
+      font-size: 22px;
+      position: relative;
+    }
+    .brand-text strong {
+      display: block;
+      color: var(--green);
+      font-size: 18px;
+      line-height: 1.3;
+    }
+    .brand-text span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: .5px;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      color: #24313A;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .nav a {
+      padding: 30px 0;
+      border-bottom: 3px solid transparent;
+      transition: .2s ease;
+    }
+    .nav a:hover {
+      color: var(--green);
+      border-bottom-color: var(--green);
+    }
+    .header-actions { display: flex; align-items: center; gap: 12px; }
+    .search-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--white);
+      color: var(--green);
+      cursor: pointer;
+      font-size: 22px;
+    }
+    .primary-btn, .secondary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 0 22px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: .2s ease;
+      font-size: 15px;
+    }
+    .primary-btn {
+      background: var(--green);
+      color: var(--white);
+    }
+    .primary-btn:hover { background: var(--dark-green); transform: translateY(-1px); }
+    .secondary-btn {
+      background: var(--white);
+      color: var(--green);
+      border-color: var(--border);
+    }
+    .secondary-btn:hover { border-color: var(--green); }
+
+    .hero {
+      min-height: 620px;
+      background:
+        linear-gradient(90deg, rgba(0, 75, 58, .92), rgba(0, 75, 58, .78)),
+        url("https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1800&q=80");
+      background-size: cover;
+      background-position: center;
+      color: var(--white);
+      display: flex;
+      align-items: center;
+      position: relative;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(45deg, rgba(255,255,255,.035) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,.035) 25%, transparent 25%);
+      background-size: 80px 80px;
+      opacity: .35;
+    }
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      width: min(1180px, 92%);
+      margin: 0 auto;
+      padding: 72px 0;
+    }
+    .hero-label {
+      display: inline-block;
+      padding: 8px 16px;
+      border: 1px solid rgba(255,255,255,.35);
+      border-radius: 10px;
+      background: rgba(255,255,255,.08);
+      margin-bottom: 24px;
+      font-weight: 700;
+    }
+    .hero h1 {
+      font-size: clamp(38px, 5vw, 68px);
+      line-height: 1.25;
+      max-width: 880px;
+      margin-bottom: 22px;
+    }
+    .hero p {
+      max-width: 860px;
+      color: rgba(255,255,255,.92);
+      font-size: 20px;
+      margin-bottom: 34px;
+    }
+    .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; }
+    .hero .secondary-btn {
+      background: rgba(255,255,255,.12);
+      color: #fff;
+      border-color: rgba(255,255,255,.32);
+    }
+
+    .quick-panel {
+      width: min(1180px, 92%);
+      margin: -54px auto 0;
+      position: relative;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .quick-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .quick-card .mark {
+      display: block;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: var(--light-green);
+      margin-bottom: 14px;
+      border: 2px solid var(--green);
+    }
+    .quick-card h3 {
+      color: var(--green);
+      margin-bottom: 6px;
+      font-size: 18px;
+    }
+    .quick-card p {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    section { padding: 96px 0; }
+    .container { width: min(1180px, 92%); margin: 0 auto; }
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 36px;
+    }
+    .section-kicker {
+      display: inline-block;
+      color: var(--green);
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .section-heading h2 {
+      font-size: clamp(30px, 4vw, 46px);
+      line-height: 1.3;
+    }
+    .section-heading p {
+      max-width: 620px;
+      color: var(--muted);
+      font-size: 17px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+    .info-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+    .info-card h3 {
+      color: var(--green);
+      font-size: 21px;
+      margin-bottom: 12px;
+    }
+    .info-card p { color: var(--muted); }
+
+    .process-section {
+      background: var(--white);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .process-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+    }
+    .process-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .process-number {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: var(--green);
+      color: white;
+      font-weight: 900;
+      margin-bottom: 16px;
+    }
+    .process-card h3 { margin-bottom: 8px; }
+    .process-card p { color: var(--muted); font-size: 15px; }
+
+    .rooms-section { background: linear-gradient(180deg, var(--bg), #fff); }
+    .filters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+    .filter {
+      border: 1px solid var(--border);
+      background: var(--white);
+      color: var(--green);
+      border-radius: 10px;
+      padding: 10px 16px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .filter.active {
+      background: var(--green);
+      color: var(--white);
+      border-color: var(--green);
+    }
+    .room-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+    .room-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .room-image {
+      height: 210px;
+      background-size: cover;
+      background-position: center;
+      position: relative;
+    }
+    .status {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: var(--white);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .status.available { color: var(--green); }
+    .status.busy { color: var(--red); }
+    .room-body { padding: 22px; }
+    .room-body h3 { margin-bottom: 6px; font-size: 22px; }
+    .room-body p { color: var(--muted); margin-bottom: 16px; }
+    .room-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .room-meta span {
+      background: var(--light-green);
+      color: var(--green);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .room-action {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .room-action strong { color: var(--green); font-size: 15px; }
+
+    .booking-layout {
+      display: grid;
+      grid-template-columns: .9fr 1.1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .policy-box, .booking-form {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+    .policy-box h3, .booking-form h3 {
+      color: var(--green);
+      font-size: 26px;
+      margin-bottom: 18px;
+    }
+    .policy-list {
+      list-style: none;
+      display: grid;
+      gap: 12px;
+    }
+    .policy-list li {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      color: #475467;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    .field.full { grid-column: 1 / -1; }
+    label {
+      font-size: 14px;
+      font-weight: 800;
+      color: #344054;
+    }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 10px;
+      padding: 13px 14px;
+      outline: none;
+      color: var(--text);
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(0, 107, 84, .12);
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .time-slots {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .slot {
+      border: 1px solid var(--border);
+      background: var(--white);
+      color: var(--green);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      font-weight: 800;
+    }
+    .slot.selected {
+      background: var(--green);
+      color: var(--white);
+      border-color: var(--green);
+    }
+
+    .status-section {
+      background: var(--green);
+      color: var(--white);
+      position: relative;
+      overflow: hidden;
+    }
+    .status-section::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(45deg, rgba(255,255,255,.04) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,.04) 25%, transparent 25%);
+      background-size: 90px 90px;
+      opacity: .5;
+    }
+    .status-section .container { position: relative; z-index: 2; }
+    .status-section .section-kicker,
+    .status-section h2,
+    .status-section p { color: #fff; }
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+    .status-card {
+      background: rgba(255,255,255,.1);
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: var(--radius);
+      padding: 28px;
+      backdrop-filter: blur(12px);
+    }
+    .status-card h3 { font-size: 25px; margin-bottom: 10px; }
+    .timer {
+      font-size: clamp(42px, 7vw, 74px);
+      line-height: 1;
+      font-weight: 900;
+      margin: 24px 0 18px;
+    }
+    .progress {
+      height: 12px;
+      border-radius: 99px;
+      background: rgba(255,255,255,.22);
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .progress div { height: 100%; width: 72%; background: var(--gold); }
+    .notice-list { display: grid; gap: 12px; }
+    .notice {
+      background: rgba(255,255,255,.1);
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+    }
+    .feature {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .feature-mark {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      border: 2px solid var(--green);
+      margin-bottom: 16px;
+      position: relative;
+    }
+    .feature-mark::after {
+      content: "";
+      position: absolute;
+      inset: 12px;
+      background: var(--green);
+      border-radius: 4px;
+    }
+    .feature h3 { color: var(--green); margin-bottom: 8px; }
+    .feature p { color: var(--muted); font-size: 15px; }
+
+    .faq-section {
+      background: var(--white);
+      border-top: 1px solid var(--border);
+    }
+    .faq-list {
+      display: grid;
+      gap: 14px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .faq-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      background: var(--bg);
+    }
+    .faq-item h3 { margin-bottom: 8px; }
+    .faq-item p { color: var(--muted); }
+
+    footer {
+      background: var(--dark-green);
+      color: var(--white);
+      padding: 58px 0 30px;
+      position: relative;
+      overflow: hidden;
+    }
+    .footer-grid {
+      width: min(1180px, 92%);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.3fr repeat(3, 1fr);
+      gap: 34px;
+    }
+    footer h3 { margin-bottom: 14px; }
+    footer p, footer a {
+      color: rgba(255,255,255,.75);
+      font-size: 14px;
+      line-height: 1.9;
+    }
+    .footer-links { display: grid; gap: 8px; }
+    .copyright {
+      width: min(1180px, 92%);
+      margin: 36px auto 0;
+      padding-top: 22px;
+      border-top: 1px solid rgba(255,255,255,.16);
+      color: rgba(255,255,255,.7);
+      font-size: 14px;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 24, 40, .55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 200;
+    }
+    .modal.active { display: flex; }
+    .modal-card {
+      width: min(520px, 100%);
+      background: var(--white);
+      border-radius: 22px;
+      padding: 30px;
+      text-align: center;
+      box-shadow: 0 30px 100px rgba(16, 24, 40, .24);
+    }
+    .success-mark {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: var(--light-green);
+      border: 2px solid var(--green);
+      margin: 0 auto 18px;
+      position: relative;
+    }
+    .success-mark::after {
+      content: "";
+      position: absolute;
+      width: 25px;
+      height: 12px;
+      border-left: 4px solid var(--green);
+      border-bottom: 4px solid var(--green);
+      transform: rotate(-45deg);
+      top: 27px;
+      left: 24px;
+    }
+    .modal-card h2 {
+      color: var(--green);
+      margin-bottom: 8px;
+      font-size: 30px;
+    }
+    .modal-card p { color: var(--muted); margin-bottom: 18px; }
+    .modal-details {
+      text-align: right;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin: 18px 0;
+      color: #475467;
+    }
+
+    @media (max-width: 980px) {
+      .nav { display: none; }
+      .quick-panel, .grid-3, .process-grid, .room-grid,
+      .booking-layout, .status-grid, .features-grid, .footer-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .section-heading { align-items: start; flex-direction: column; }
+    }
+    @media (max-width: 640px) {
+      .quick-panel, .grid-3, .process-grid, .room-grid,
+      .booking-layout, .status-grid, .features-grid, .footer-grid,
+      .form-grid { grid-template-columns: 1fr; }
+      .time-slots { grid-template-columns: 1fr 1fr; }
+      .hero { min-height: 560px; }
+      section { padding: 72px 0; }
+      .header-actions .primary-btn { display: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="top-strip">
+    <div class="top-strip-inner">
+      <div>موقع تجريبي لمشروع واجهة وتجربة مستخدم</div>
+      <div class="top-links">
+        <a href="#">English</a>
+        <a href="#">البريد الجامعي</a>
+      </div>
+    </div>
+  </div>
+
+  <header class="main-header">
+    <div class="header-inner">
+      <a href="#home" class="brand">
+        <div class="brand-mark">U</div>
+        <div class="brand-text">
+          <strong>جامعة أم القرى</strong>
+          <span>UMM AL-QURA UNIVERSITY</span>
+        </div>
+      </a>
+
+      <nav class="nav">
+        <a href="#home">الرئيسية</a>
+        <a href="#problem">عن الخدمة</a>
+        <a href="#rooms">غرف الدراسة</a>
+        <a href="#booking">الحجز</a>
+        <a href="#status">حجزي الحالي</a>
+        <a href="#faq">الأسئلة الشائعة</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="search-btn" aria-label="بحث">⌕</button>
+        <a class="primary-btn" href="#booking">احجز الآن</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-inner">
+        <span class="hero-label">خدمة رقمية لتنظيم المساحات الدراسية</span>
+        <h1>نظام حجز غرف الدراسة في مكتبة جامعة أم القرى</h1>
+        <p>
+          خدمة رقمية تساعد منسوبي الجامعة على استعراض غرف الدراسة المتاحة، اختيار الوقت المناسب،
+          تأكيد الحجز، ومتابعة الجلسة بشكل منظم وواضح.
+        </p>
+        <div class="hero-actions">
+          <a href="#booking" class="primary-btn">بدء الحجز</a>
+          <a href="#rooms" class="secondary-btn">استعراض الغرف</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="quick-panel">
+      <div class="quick-card"><span class="mark"></span><h3>استعراض التوفر</h3><p>معرفة حالة الغرف والمقاعد قبل الوصول إلى المكتبة.</p></div>
+      <div class="quick-card"><span class="mark"></span><h3>حجز منظم</h3><p>اختيار فترة زمنية محددة لضمان الاستخدام العادل.</p></div>
+      <div class="quick-card"><span class="mark"></span><h3>تنبيهات الجلسة</h3><p>تذكير المستخدم قبل انتهاء الحجز لتجنب التأخير.</p></div>
+      <div class="quick-card"><span class="mark"></span><h3>قائمة انتظار</h3><p>إدارة الطلب عند اكتمال إشغال الغرف.</p></div>
+    </div>
+
+    <section id="problem">
+      <div class="container">
+        <div class="section-heading">
+          <div><span class="section-kicker">عن الخدمة</span><h2>لماذا نحتاج إلى نظام حجز؟</h2></div>
+          <p>تهدف الخدمة إلى تقليل العشوائية في استخدام غرف الدراسة، وتحسين الوصول للمساحات المتاحة داخل المكتبة بطريقة واضحة وعادلة.</p>
+        </div>
+        <div class="grid-3">
+          <div class="info-card"><h3>عدم وضوح التوفر</h3><p>يصعب على المستخدم معرفة الغرف المتاحة أو المشغولة دون وجود نظام واضح ومباشر.</p></div>
+          <div class="info-card"><h3>استخدام غير منظم</h3><p>قد يتم استخدام الغرف لفترات طويلة دون تنظيم، مما يقلل فرص الآخرين في الاستفادة.</p></div>
+          <div class="info-card"><h3>غياب التذكير</h3><p>عدم وجود تنبيهات قبل انتهاء الجلسة قد يؤدي إلى تأخير الحجوزات التالية.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="process-section">
+      <div class="container">
+        <div class="section-heading">
+          <div><span class="section-kicker">آلية الاستخدام</span><h2>خطوات الحجز</h2></div>
+          <p>تم تصميم تجربة الاستخدام لتكون قصيرة وواضحة من بداية البحث حتى تأكيد الحجز.</p>
+        </div>
+        <div class="process-grid">
+          <div class="process-card"><div class="process-number">1</div><h3>اختيار الغرفة</h3><p>استعراض المساحات المتاحة حسب النوع والموقع والطاقة الاستيعابية.</p></div>
+          <div class="process-card"><div class="process-number">2</div><h3>تحديد الفترة</h3><p>اختيار التاريخ والوقت المناسبين من الفترات المتاحة.</p></div>
+          <div class="process-card"><div class="process-number">3</div><h3>تأكيد البيانات</h3><p>مراجعة معلومات الحجز قبل الإرسال النهائي.</p></div>
+          <div class="process-card"><div class="process-number">4</div><h3>متابعة الجلسة</h3><p>عرض الوقت المتبقي واستقبال تنبيهات قبل انتهاء الحجز.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="rooms-section" id="rooms">
+      <div class="container">
+        <div class="section-heading">
+          <div><span class="section-kicker">غرف الدراسة</span><h2>الغرف والمساحات المتاحة</h2></div>
+          <p>بطاقات مختصرة تساعد المستخدم على المقارنة السريعة بين المساحات قبل الحجز.</p>
+        </div>
+
+        <div class="filters">
+          <button class="filter active">الكل</button>
+          <button class="filter">غرف هادئة</button>
+          <button class="filter">غرف جماعية</button>
+          <button class="filter">مقاعد فردية</button>
+          <button class="filter">منطقة حاسب</button>
+        </div>
+
+        <div class="room-grid">
+          <article class="room-card">
+            <div class="room-image" style="background-image:url('https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=900&q=80')">
+              <span class="status available">متاحة</span>
+            </div>
+            <div class="room-body">
+              <h3>منطقة الدراسة الهادئة</h3>
+              <p>مساحة مناسبة للمذاكرة الفردية والقراءة المركزة.</p>
+              <div class="room-meta"><span>الدور الثاني</span><span>مقعد فردي</span><span>هدوء عال</span></div>
+              <div class="room-action"><strong>10:00 ص - 12:00 م</strong><a href="#booking" class="primary-btn">حجز</a></div>
+            </div>
+          </article>
+
+          <article class="room-card">
+            <div class="room-image" style="background-image:url('https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=900&q=80')">
+              <span class="status available">متاحة</span>
+            </div>
+            <div class="room-body">
+              <h3>غرفة المشاريع الجماعية</h3>
+              <p>غرفة مناسبة للفرق الطلابية والمناقشات الأكاديمية.</p>
+              <div class="room-meta"><span>الدور الأول</span><span>4 أشخاص</span><span>سبورة</span></div>
+              <div class="room-action"><strong>12:00 م - 02:00 م</strong><a href="#booking" class="primary-btn">حجز</a></div>
+            </div>
+          </article>
+
+          <article class="room-card">
+            <div class="room-image" style="background-image:url('https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=900&q=80')">
+              <span class="status busy">محجوزة</span>
+            </div>
+            <div class="room-body">
+              <h3>منطقة أجهزة الحاسب</h3>
+              <p>مساحة مجهزة للعمل على الأبحاث والمهام الرقمية.</p>
+              <div class="room-meta"><span>الدور الثالث</span><span>حاسب آلي</span><span>خدمة طباعة</span></div>
+              <div class="room-action"><strong>متاحة بعد 04:00 م</strong><a href="#booking" class="secondary-btn">قائمة انتظار</a></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="booking">
+      <div class="container">
+        <div class="section-heading">
+          <div><span class="section-kicker">نموذج الحجز</span><h2>إرسال طلب حجز</h2></div>
+          <p>نموذج مختصر يركز على البيانات الأساسية فقط لتسهيل إتمام الحجز.</p>
+        </div>
+
+        <div class="booking-layout">
+          <aside class="policy-box">
+            <h3>تعليمات الاستخدام</h3>
+            <ul class="policy-list">
+              <li>مدة الحجز الأساسية ساعتان لكل جلسة.</li>
+              <li>يجب الحضور خلال عشر دقائق من بداية الحجز.</li>
+              <li>يمكن التمديد إذا لم يكن هناك حجز لاحق.</li>
+              <li>الغرف الجماعية مخصصة لمستخدمين أو أكثر.</li>
+              <li>يتم إرسال تنبيه قبل انتهاء الجلسة بخمس دقائق.</li>
+            </ul>
+          </aside>
+
+          <form class="booking-form" id="bookingForm">
+            <h3>بيانات الحجز</h3>
+            <div class="form-grid">
+              <div class="field"><label>الاسم</label><input type="text" placeholder="اكتب الاسم" required></div>
+              <div class="field"><label>الرقم الجامعي</label><input type="text" placeholder="مثال: 445001303" required></div>
+              <div class="field"><label>نوع المساحة</label>
+                <select required>
+                  <option>منطقة الدراسة الهادئة</option>
+                  <option>غرفة المشاريع الجماعية</option>
+                  <option>مقعد فردي</option>
+                  <option>منطقة أجهزة الحاسب</option>
+                </select>
+              </div>
+              <div class="field"><label>التاريخ</label><input type="date" required></div>
+              <div class="field full">
+                <label>اختيار الفترة</label>
+                <div class="time-slots">
+                  <button type="button" class="slot">08:00 - 10:00</button>
+                  <button type="button" class="slot selected">10:00 - 12:00</button>
+                  <button type="button" class="slot">12:00 - 02:00</button>
+                  <button type="button" class="slot">02:00 - 04:00</button>
+                  <button type="button" class="slot">04:00 - 06:00</button>
+                  <button type="button" class="slot">قائمة انتظار</button>
+                </div>
+              </div>
+              <div class="field full"><label>ملاحظات اختيارية</label><textarea placeholder="مثال: أحتاج مكان قريب من منفذ كهرباء"></textarea></div>
+            </div>
+            <button class="primary-btn" type="submit" style="width:100%;margin-top:18px;">تأكيد الحجز</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="status-section" id="status">
+      <div class="container">
+        <div class="section-heading">
+          <div><span class="section-kicker">حجزي الحالي</span><h2>متابعة الجلسة والتنبيهات</h2></div>
+          <p>صفحة تعرض حالة الحجز والوقت المتبقي والتنبيهات المرتبطة بالجلسة.</p>
+        </div>
+
+        <div class="status-grid">
+          <div class="status-card">
+            <h3>جلسة نشطة</h3>
+            <p>منطقة الدراسة الهادئة، الدور الثاني، مكتبة جامعة أم القرى</p>
+            <div class="timer">01:15:30</div>
+            <div class="progress"><div></div></div>
+            <p>سيتم إرسال تنبيه قبل انتهاء الجلسة بخمس دقائق.</p>
+            <button class="secondary-btn" style="margin-top:20px;">طلب تمديد الوقت</button>
+          </div>
+
+          <div class="status-card">
+            <h3>آخر التنبيهات</h3>
+            <div class="notice-list">
+              <div class="notice"><strong>تأكيد الحجز</strong><p>تم تأكيد حجز منطقة الدراسة الهادئة للفترة 10:00 - 12:00.</p></div>
+              <div class="notice"><strong>التمديد متاح</strong><p>لا يوجد حجز مباشر بعد جلستك الحالية.</p></div>
+              <div class="notice"><strong>تنبيه انتهاء قريب</strong><p>سيظهر تنبيه قبل انتهاء الحجز بخمس دقائق.</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="section-heading">
+          <div><span class="section-kicker">مميزات الخدمة</span><h2>تجربة مصممة للوضوح والعدالة</h2></div>
+          <p>الخدمة لا تركز على الحجز فقط، بل على تنظيم استخدام المساحات وتحسين تجربة المستفيدين.</p>
+        </div>
+        <div class="features-grid">
+          <div class="feature"><div class="feature-mark"></div><h3>حجز مسبق</h3><p>اختيار المساحة والفترة قبل الوصول إلى المكتبة.</p></div>
+          <div class="feature"><div class="feature-mark"></div><h3>حالة فورية</h3><p>معرفة الغرف المتاحة أو المشغولة بشكل سريع.</p></div>
+          <div class="feature"><div class="feature-mark"></div><h3>تنبيه انتهاء</h3><p>تذكير المستخدم قبل نهاية الجلسة لتجنب التأخير.</p></div>
+          <div class="feature"><div class="feature-mark"></div><h3>قائمة انتظار</h3><p>تنظيم الطلب عند اكتمال إشغال الغرف.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="faq-section" id="faq">
+      <div class="container">
+        <div class="section-heading">
+          <div><span class="section-kicker">الأسئلة الشائعة</span><h2>معلومات تساعدك قبل الحجز</h2></div>
+          <p>توضيح القواعد الأساسية لتقليل الأخطاء أثناء استخدام الخدمة.</p>
+        </div>
+        <div class="faq-list">
+          <div class="faq-item"><h3>كم مدة الحجز؟</h3><p>مدة الحجز الأساسية ساعتان، ويمكن التمديد إذا لم يكن هناك حجز لاحق.</p></div>
+          <div class="faq-item"><h3>هل يمكن إلغاء الحجز؟</h3><p>نعم، يمكن إلغاء الحجز قبل بداية الجلسة من صفحة الحجز الحالي.</p></div>
+          <div class="faq-item"><h3>ماذا يحدث عند عدم الحضور؟</h3><p>إذا لم يتم الحضور خلال عشر دقائق من بداية الحجز، يتم تحرير المساحة لمستخدم آخر.</p></div>
+          <div class="faq-item"><h3>هل الغرف الجماعية متاحة لشخص واحد؟</h3><p>الغرف الجماعية مخصصة لمستخدمين أو أكثر لضمان الاستخدام العادل للمساحات.</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-grid">
+      <div><h3>نظام حجز غرف الدراسة</h3><p>مشروع واجهة وتجربة مستخدم يهدف إلى تنظيم استخدام غرف الدراسة في مكتبة جامعة أم القرى.</p></div>
+      <div><h3>روابط مهمة</h3><div class="footer-links"><a href="#home">الرئيسية</a><a href="#rooms">غرف الدراسة</a><a href="#booking">الحجز</a></div></div>
+      <div><h3>الخدمات</h3><div class="footer-links"><a href="#rooms">الغرف المتاحة</a><a href="#status">حجزي الحالي</a><a href="#faq">الأسئلة الشائعة</a></div></div>
+      <div><h3>معلومات التواصل</h3><p>جامعة أم القرى<br>مكة المكرمة<br>library@uqu.edu.sa</p></div>
+    </div>
+    <div class="copyright">© 2026 جامعة أم القرى — مشروع واجهة وتجربة مستخدم.</div>
+  </footer>
+
+  <div class="modal" id="successModal">
+    <div class="modal-card">
+      <div class="success-mark"></div>
+      <h2>تم تأكيد الحجز</h2>
+      <p>تم تسجيل طلب الحجز بنجاح. ستظهر تفاصيل الجلسة في صفحة الحجز الحالي.</p>
+      <div class="modal-details">
+        <strong>المكان:</strong> منطقة الدراسة الهادئة<br>
+        <strong>الفترة:</strong> 10:00 ص - 12:00 م<br>
+        <strong>رقم الحجز:</strong> UQU-2048
+      </div>
+      <button class="primary-btn" id="closeModal">إغلاق</button>
+    </div>
+  </div>
+
+  <script>
+    const slots = document.querySelectorAll(".slot");
+    slots.forEach(slot => {
+      slot.addEventListener("click", () => {
+        slots.forEach(item => item.classList.remove("selected"));
+        slot.classList.add("selected");
+      });
+    });
+
+    const form = document.getElementById("bookingForm");
+    const modal = document.getElementById("successModal");
+    const closeModal = document.getElementById("closeModal");
+
+    form.addEventListener("submit", function(event) {
+      event.preventDefault();
+      modal.classList.add("active");
+    });
+
+    closeModal.addEventListener("click", function() {
+      modal.classList.remove("active");
+    });
+
+    modal.addEventListener("click", function(event) {
+      if (event.target === modal) {
+        modal.classList.remove("active");
+      }
+    });
+  </script>
+</body>
+</html>
+"""
+
+out_dir = Path("/mnt/data/uqu_official_study_rooms")
+out_dir.mkdir(exist_ok=True)
+(out_dir / "index.html").write_text(html, encoding="utf-8")
+
+zip_path = "/mnt/data/uqu_official_study_rooms.zip"
+with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+    z.write(out_dir / "index.html", "index.html")
+
+zip_path
